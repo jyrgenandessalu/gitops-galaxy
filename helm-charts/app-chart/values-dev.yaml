@@ -1,0 +1,19 @@
+# Development environment values
+backend:
+  replicas: 1
+  image:
+    repository: nginx
+    tag: alpine
+  # Override container port for nginx (nginx runs on 80, not 5000)
+  containerPort: 80
+
+frontend:
+  replicas: 1
+  image:
+    repository: nginx
+    tag: alpine
+  # Override container port for nginx (nginx runs on 80, not 5000)
+  containerPort: 80
+  ingress:
+    enabled: false  # Disable ingress in dev to avoid conflict with default namespace
+

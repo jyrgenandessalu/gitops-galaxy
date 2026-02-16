@@ -1,0 +1,14 @@
+{{- if .Values.backend.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.backend.name }}-config
+  labels:
+    app: {{ .Values.backend.name }}
+    tier: backend
+    chart: {{ include "app-chart.chart" . }}
+    release: {{ .Release.Name }}
+data:
+  ROLE: {{ .Values.backend.config.ROLE | quote }}
+{{- end }}
+

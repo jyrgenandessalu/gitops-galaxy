@@ -1,0 +1,71 @@
+# ArgoCD Application for Production Environment
+# This Application manages the production deployment of the application
+#
+# Apply with:
+# kubectl apply -f argocd/applications/app-production.yaml
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: app-production
+  namespace: argocd
+  labels:
+    app: gitops-galaxy
+    environment: production
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  
+  # Source: Git repository containing Helm charts
+  source:
+    repoURL: https://gitea.kood.tech/jurgenandessalu/gitops-galaxy.git
+    targetRevision: main  # or master, depending on your default branch
+    path: helm-charts/app-chart
+    helm:
+      valueFiles:
+        - values-prod.yaml
+      # Optional: override values
+      # values: |
+      #   backend:
+      #     replicas: 3
+  
+  # Destination: Kubernetes cluster
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: production
+  
+  # Sync policy
+  syncPolicy:
+    # Automated sync options
+    automated:
+      prune: true  # Delete resources when removed from Git
+      selfHeal: true  # Automatically sync when drift is detected
+      allowEmpty: false  # Don't allow empty syncs
+    
+    # Sync options for safe deployments
+    syncOptions:
+      - CreateNamespace=true  # Create namespace if it doesn't exist
+      - PrunePropagationPolicy=foreground  # Wait for resources to be deleted
+      - PruneLast=true  # Delete old resources only after new ones are deployed
+      - RespectIgnoreDifferences=true  # Respect fields marked to ignore
+    
+    # Retry configuration
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+  
+  # Ignore differences for fields that are managed outside Git
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas  # Allow manual scaling without sync conflicts
+    - group: ""
+      kind: Service
+      jsonPointers:
+        - /spec/clusterIP  # ClusterIP is auto-assigned
+

@@ -1,0 +1,33 @@
+# Production environment values
+backend:
+  replicas: 2
+  image:
+    repository: nginx
+    tag: alpine
+  # Override container port for nginx (nginx runs on 80, not 5000)
+  containerPort: 80
+  resources:
+    requests:
+      cpu: "200m"
+      memory: "256Mi"
+    limits:
+      cpu: "1000m"
+      memory: "512Mi"
+
+frontend:
+  replicas: 3
+  image:
+    repository: nginx
+    tag: alpine
+  # Override container port for nginx (nginx runs on 80, not 5000)
+  containerPort: 80
+  resources:
+    requests:
+      cpu: "200m"
+      memory: "256Mi"
+    limits:
+      cpu: "1000m"
+      memory: "512Mi"
+  ingress:
+    enabled: false  # Disable ingress in production to avoid conflicts
+

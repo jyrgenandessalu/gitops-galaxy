@@ -1,0 +1,94 @@
+# Resource Quotas for Multi-Environment Setup
+# This file defines resource quotas to prevent resource exhaustion
+# and ensure fair resource allocation across environments
+#
+# Apply with:
+# kubectl apply -f argocd/namespaces/resource-quotas.yaml
+
+---
+# Development Environment Resource Quota
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: development-quota
+  namespace: development
+  labels:
+    environment: development
+    managed-by: argocd
+spec:
+  hard:
+    # CPU limits
+    requests.cpu: "2"
+    limits.cpu: "4"
+    # Memory limits
+    requests.memory: 4Gi
+    limits.memory: 8Gi
+    # Storage limits
+    persistentvolumeclaims: "2"
+    requests.storage: 10Gi
+    # Pod limits
+    pods: "10"
+    # Service limits
+    services: "5"
+    # ConfigMap and Secret limits
+    configmaps: "10"
+    secrets: "10"
+
+---
+# Staging Environment Resource Quota
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: staging-quota
+  namespace: staging
+  labels:
+    environment: staging
+    managed-by: argocd
+spec:
+  hard:
+    # CPU limits (more resources for staging)
+    requests.cpu: "4"
+    limits.cpu: "8"
+    # Memory limits
+    requests.memory: 8Gi
+    limits.memory: 16Gi
+    # Storage limits
+    persistentvolumeclaims: "3"
+    requests.storage: 20Gi
+    # Pod limits
+    pods: "20"
+    # Service limits
+    services: "10"
+    # ConfigMap and Secret limits
+    configmaps: "20"
+    secrets: "20"
+
+---
+# Production Environment Resource Quota
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: production-quota
+  namespace: production
+  labels:
+    environment: production
+    managed-by: argocd
+spec:
+  hard:
+    # CPU limits (most resources for production)
+    requests.cpu: "8"
+    limits.cpu: "16"
+    # Memory limits
+    requests.memory: 16Gi
+    limits.memory: 32Gi
+    # Storage limits
+    persistentvolumeclaims: "5"
+    requests.storage: 50Gi
+    # Pod limits
+    pods: "30"
+    # Service limits
+    services: "15"
+    # ConfigMap and Secret limits
+    configmaps: "30"
+    secrets: "30"
+

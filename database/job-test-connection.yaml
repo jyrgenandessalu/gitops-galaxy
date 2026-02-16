@@ -1,0 +1,159 @@
+# Kubernetes Job to test PostgreSQL database connection
+# This job verifies that the database is operational and ready for use
+#
+# Usage:
+# kubectl apply -f job-test-connection.yaml -n database
+# kubectl logs -f job/postgresql-test-connection -n database
+# kubectl delete job postgresql-test-connection -n database
+
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: postgresql-test-connection
+  namespace: database
+  labels:
+    app: postgresql-test
+    component: database-test
+spec:
+  # Job will be automatically cleaned up after 1 hour
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: postgresql-test
+        component: database-test
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: postgresql-test
+        image: postgres:15-alpine
+        command:
+        - /bin/sh
+        - -c
+        - |
+          set -e
+          echo "========================================="
+          echo "PostgreSQL Connection Test"
+          echo "========================================="
+          echo ""
+          echo "Testing connection to PostgreSQL database..."
+          echo "Host: $POSTGRES_HOST"
+          echo "Port: $POSTGRES_PORT"
+          echo "Database: $POSTGRES_DB"
+          echo "User: $POSTGRES_USER"
+          echo ""
+          
+          # Wait for database to be ready (max 60 seconds)
+          echo "Waiting for database to be ready..."
+          for i in $(seq 1 60); do
+            if PGPASSWORD=$POSTGRES_PASSWORD psql -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT 1;" > /dev/null 2>&1; then
+              echo "✓ Database is ready!"
+              break
+            fi
+            if [ $i -eq 60 ]; then
+              echo "✗ Database connection failed after 60 seconds"
+              exit 1
+            fi
+            echo "  Attempt $i/60..."
+            sleep 1
+          done
+          
+          echo ""
+          echo "========================================="
+          echo "Connection Test Results"
+          echo "========================================="
+          
+          # Test 1: Basic connection
+          echo ""
+          echo "Test 1: Basic Connection"
+          if PGPASSWORD=$POSTGRES_PASSWORD psql -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT version();" > /dev/null 2>&1; then
+            echo "✓ Connection successful"
+            PGPASSWORD=$POSTGRES_PASSWORD psql -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT version();"
+          else
+            echo "✗ Connection failed"
+            exit 1
+          fi
+          
+          # Test 2: Create a test table
+          echo ""
+          echo "Test 2: Create Test Table"
+          PGPASSWORD=$POSTGRES_PASSWORD psql -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<EOF
+          CREATE TABLE IF NOT EXISTS test_connection (
+            id SERIAL PRIMARY KEY,
+            test_name VARCHAR(100) NOT NULL,
+            test_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            test_data TEXT
+          );
+          EOF
+          if [ $? -eq 0 ]; then
+            echo "✓ Test table created successfully"
+          else
+            echo "✗ Failed to create test table"
+            exit 1
+          fi
+          
+          # Test 3: Insert test data
+          echo ""
+          echo "Test 3: Insert Test Data"
+          PGPASSWORD=$POSTGRES_PASSWORD psql -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d "$POSTGRES_DB" <<EOF
+          INSERT INTO test_connection (test_name, test_data) 
+          VALUES ('connection_test', 'This is a test record created by the connection test job');
+          EOF
+          if [ $? -eq 0 ]; then
+            echo "✓ Test data inserted successfully"
+          else
+            echo "✗ Failed to insert test data"
+            exit 1
+          fi
+          
+          # Test 4: Read test data
+          echo ""
+          echo "Test 4: Read Test Data"
+          PGPASSWORD=$POSTGRES_PASSWORD psql -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT * FROM test_connection;"
+          if [ $? -eq 0 ]; then
+            echo "✓ Test data read successfully"
+          else
+            echo "✗ Failed to read test data"
+            exit 1
+          fi
+          
+          # Test 5: Database information
+          echo ""
+          echo "Test 5: Database Information"
+          echo "Database size:"
+          PGPASSWORD=$POSTGRES_PASSWORD psql -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT pg_size_pretty(pg_database_size('$POSTGRES_DB'));"
+          echo ""
+          echo "Active connections:"
+          PGPASSWORD=$POSTGRES_PASSWORD psql -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT count(*) FROM pg_stat_activity;"
+          echo ""
+          echo "Tables in database:"
+          PGPASSWORD=$POSTGRES_PASSWORD psql -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dt"
+          
+          echo ""
+          echo "========================================="
+          echo "All Tests Passed! ✓"
+          echo "========================================="
+          echo ""
+          echo "Database is operational and ready for use."
+        env:
+        - name: POSTGRES_HOST
+          value: "postgresql"  # Service name of PostgreSQL
+        - name: POSTGRES_PORT
+          value: "5432"
+        - name: POSTGRES_DB
+          value: "appdb"  # From values.yaml auth.database
+        - name: POSTGRES_USER
+          value: "appuser"  # From values.yaml auth.username
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: postgresql
+              key: password
+        resources:
+          requests:
+            cpu: "50m"
+            memory: "64Mi"
+          limits:
+            cpu: "200m"
+            memory: "256Mi"
+

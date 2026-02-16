@@ -1,0 +1,85 @@
+# Limit Ranges for Multi-Environment Setup
+# This file defines default resource limits for containers in each namespace
+# Ensures all containers have resource limits even if not specified
+#
+# Apply with:
+# kubectl apply -f argocd/namespaces/limit-ranges.yaml
+
+---
+# Development Environment Limit Range
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: development-limits
+  namespace: development
+  labels:
+    environment: development
+    managed-by: argocd
+spec:
+  limits:
+    - default:
+        cpu: "500m"
+        memory: "512Mi"
+      defaultRequest:
+        cpu: "100m"
+        memory: "128Mi"
+      max:
+        cpu: "2"
+        memory: "2Gi"
+      min:
+        cpu: "50m"
+        memory: "64Mi"
+      type: Container
+
+---
+# Staging Environment Limit Range
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: staging-limits
+  namespace: staging
+  labels:
+    environment: staging
+    managed-by: argocd
+spec:
+  limits:
+    - default:
+        cpu: "1000m"
+        memory: "1Gi"
+      defaultRequest:
+        cpu: "200m"
+        memory: "256Mi"
+      max:
+        cpu: "4"
+        memory: "4Gi"
+      min:
+        cpu: "100m"
+        memory: "128Mi"
+      type: Container
+
+---
+# Production Environment Limit Range
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: production-limits
+  namespace: production
+  labels:
+    environment: production
+    managed-by: argocd
+spec:
+  limits:
+    - default:
+        cpu: "2000m"
+        memory: "2Gi"
+      defaultRequest:
+        cpu: "500m"
+        memory: "512Mi"
+      max:
+        cpu: "8"
+        memory: "8Gi"
+      min:
+        cpu: "200m"
+        memory: "256Mi"
+      type: Container
+

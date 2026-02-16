@@ -1,0 +1,54 @@
+# Default values for app-chart
+# This is a YAML-formatted file.
+
+global:
+  namespace: default
+
+backend:
+  enabled: true
+  name: backend
+  image:
+    repository: backend
+    tag: latest
+    pullPolicy: IfNotPresent
+  replicas: 1
+  service:
+    type: ClusterIP
+    port: 5000
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+  config:
+    ROLE: "backend"
+
+frontend:
+  enabled: true
+  name: frontend
+  image:
+    repository: frontend
+    tag: latest
+    pullPolicy: IfNotPresent
+  replicas: 2
+  service:
+    type: ClusterIP
+    port: 5000
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+  config:
+    ROLE: "frontend"
+    BACKEND_URL: "http://backend:5000"
+  ingress:
+    enabled: true
+    host: frontend.local
+    annotations:
+      nginx.ingress.kubernetes.io/rewrite-target: /
+

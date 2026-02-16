@@ -1,0 +1,74 @@
+# ArgoCD Application for Development Environment
+# This Application manages the development deployment of the application
+#
+# Apply with:
+# kubectl apply -f argocd/applications/app-development.yaml
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: app-development
+  namespace: argocd
+  labels:
+    app: gitops-galaxy
+    environment: development
+  annotations:
+    # ArgoCD Image Updater annotations
+    argocd-image-updater.argoproj.io/image-list: backend=backend,frontend=frontend
+    argocd-image-updater.argoproj.io/backend.update-strategy: semver
+    argocd-image-updater.argoproj.io/backend.allow-tags: regexp:^v?([0-9]+)\.([0-9]+)\.([0-9]+)$
+    argocd-image-updater.argoproj.io/backend.ignore-tags: regexp:^v?([0-9]+)\.([0-9]+)\.0$,regexp:^v?([0-9]+)\.0\.0$
+    argocd-image-updater.argoproj.io/frontend.update-strategy: semver
+    argocd-image-updater.argoproj.io/frontend.allow-tags: regexp:^v?([0-9]+)\.([0-9]+)\.([0-9]+)$
+    argocd-image-updater.argoproj.io/frontend.ignore-tags: regexp:^v?([0-9]+)\.([0-9]+)\.0$,regexp:^v?([0-9]+)\.0\.0$
+    argocd-image-updater.argoproj.io/write-back-method: git
+    argocd-image-updater.argoproj.io/git-branch: argocd-image-updater
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  
+  # Source: Git repository containing Helm charts
+  source:
+    repoURL: https://gitea.kood.tech/jurgenandessalu/gitops-galaxy.git
+    targetRevision: main  # or master
+    path: helm-charts/app-chart
+    helm:
+      valueFiles:
+        - values-dev.yaml
+  
+  # Destination: Kubernetes cluster
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: development
+  
+  # Sync policy
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+      allowEmpty: false
+    
+    syncOptions:
+      - CreateNamespace=true
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+      - RespectIgnoreDifferences=true
+    
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+  
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas
+    - group: ""
+      kind: Service
+      jsonPointers:
+        - /spec/clusterIP
+

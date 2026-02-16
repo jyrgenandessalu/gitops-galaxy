@@ -1,0 +1,92 @@
+# ArgoCD Image Updater Helm Chart Values
+# Using official ArgoCD Image Updater chart
+#
+# To deploy:
+# helm repo add argo https://argoproj.github.io/argo-helm
+# helm install argocd-image-updater argo/argocd-image-updater -f values-argocd-image-updater.yaml -n argocd
+
+# Global configuration
+global:
+  image:
+    tag: ""  # Use chart default
+
+# Image Updater configuration
+config:
+  # Git write-back method configuration
+  git:
+    writeBackMethod: git  # Use Git write-back (not argocd)
+    writeBackBranch: argocd-image-updater  # Branch for image updates
+  
+  # Log level
+  logLevel: info
+  
+  # Check interval (how often to check for new images)
+  checkInterval: 2m
+  
+  # Allow tags matching semantic versioning
+  allowTags: "semver:^v?([0-9]+)\\.([0-9]+)\\.([0-9]+)$"
+  
+  # Ignore tags (ignore major and minor updates, only patch)
+  ignoreTags: |
+    regexp:^v?([0-9]+)\\.([0-9]+)\\.0$  # Ignore minor version updates
+    regexp:^v?([0-9]+)\\.0\\.0$         # Ignore major version updates
+
+# Application controller configuration
+applicationController:
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "200m"
+      memory: "256Mi"
+
+# Service account configuration
+serviceAccount:
+  create: true
+  name: argocd-image-updater
+
+# RBAC configuration
+rbac:
+  create: true
+  # Permissions needed for Image Updater
+  rules:
+    - apiGroups:
+        - argoproj.io
+      resources:
+        - applications
+      verbs:
+        - get
+        - list
+        - watch
+        - patch
+        - update
+    - apiGroups:
+        - ""
+      resources:
+        - secrets
+      verbs:
+        - get
+        - list
+        - watch
+
+# Credentials for Git write-back
+# Image Updater will use the git-creds secret we created
+# The secret should have 'username' and 'password' keys
+# Configured via environment variables in the deployment
+env:
+  - name: GIT_USERNAME
+    valueFrom:
+      secretKeyRef:
+        name: git-creds
+        key: username
+  - name: GIT_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: git-creds
+        key: password
+
+# Metrics (optional)
+metrics:
+  enabled: false
+

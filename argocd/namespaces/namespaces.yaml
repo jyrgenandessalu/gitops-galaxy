@@ -1,0 +1,36 @@
+# Kubernetes Namespaces for Multi-Environment Setup
+# This file creates namespaces for development, staging, and production environments
+#
+# Apply with:
+# kubectl apply -f argocd/namespaces/namespaces.yaml
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: development
+  labels:
+    name: development
+    purpose: application-deployment
+    environment: development
+    managed-by: argocd
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: staging
+  labels:
+    name: staging
+    purpose: application-deployment
+    environment: staging
+    managed-by: argocd
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: production
+  labels:
+    name: production
+    purpose: application-deployment
+    environment: production
+    managed-by: argocd
+

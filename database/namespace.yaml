@@ -1,0 +1,15 @@
+# Namespace for database resources
+# This namespace will be used to logically separate database components
+#
+# Usage:
+# kubectl apply -f namespace.yaml
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: database
+  labels:
+    name: database
+    purpose: database-deployment
+    managed-by: helm
+

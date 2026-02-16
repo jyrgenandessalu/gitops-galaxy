@@ -1,0 +1,71 @@
+# ArgoCD Configuration
+# Additional configuration for ArgoCD
+# This can be merged with the Helm chart values or applied separately
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cm
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-cm
+    app.kubernetes.io/part-of: argocd
+data:
+  # Application settings
+  application.instanceLabelKey: argocd.argoproj.io/instance
+  
+  # Repository credentials (if needed)
+  # repositories: |
+  #   - url: https://github.com/your-org/your-repo
+  #     type: git
+  #     name: your-repo
+  
+  # URL configuration (for external access)
+  url: ""  # Will be set if using ingress
+  
+  # Timeout settings
+  timeout.reconciliation: 180s
+  timeout.hard.reconciliation.limit: 0s
+  
+  # Sync policy
+  sync.policy: automated
+  
+  # Resource tracking
+  application.status.sync.resources: true
+  
+  # UI settings
+  ui.bannerContent: "GitOps Galaxy - ArgoCD Instance"
+  ui.bannerURL: ""
+  ui.bannerPermanent: "false"
+  
+  # Log level
+  log.level: info
+
+---
+# Repository Secret Template
+# Use this to create secrets for Git repository access
+# Example for HTTPS with username/password:
+apiVersion: v1
+kind: Secret
+metadata:
+  name: argocd-repo-credentials
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repository
+type: Opaque
+stringData:
+  # For HTTPS repositories
+  # url: https://github.com/your-org/your-repo.git
+  # password: your-github-token
+  # username: your-username
+  
+  # For SSH repositories
+  # url: git@github.com:your-org/your-repo.git
+  # sshPrivateKey: |
+  #   -----BEGIN OPENSSH PRIVATE KEY-----
+  #   ...
+  #   -----END OPENSSH PRIVATE KEY-----
+  
+  # Note: Uncomment and fill in your repository credentials
+  # This is a template - actual credentials should be stored securely
+

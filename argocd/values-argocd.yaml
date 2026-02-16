@@ -1,0 +1,120 @@
+# ArgoCD Helm Chart Values
+# Using official ArgoCD chart: https://github.com/argoproj/argo-helm/tree/main/charts/argo-cd
+#
+# To deploy:
+# helm repo add argo https://argoproj.github.io/argo-helm
+# helm repo update
+# helm install argocd argo/argo-cd -f values-argocd.yaml -n argocd --create-namespace
+
+# Global configuration
+global:
+  image:
+    tag: ""  # Use chart default
+
+# ArgoCD Server configuration
+server:
+  # Service configuration
+  service:
+    type: ClusterIP
+    # For NodePort access (alternative to port-forward)
+    # type: NodePort
+    # nodePortHttp: 30080
+    # nodePortHttps: 30443
+  
+  # Ingress configuration (optional, for external access)
+  ingress:
+    enabled: false
+    # If you want to enable ingress:
+    # enabled: true
+    # ingressClassName: nginx
+    # hosts:
+    #   - argocd.local
+    # annotations:
+    #   cert-manager.io/cluster-issuer: letsencrypt-prod
+  
+  # Additional command line arguments
+  extraArgs:
+    - --insecure  # Allow HTTP access (for development)
+  
+  # Resource limits
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+
+# ArgoCD Application Controller
+controller:
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+
+# ArgoCD Repo Server
+repoServer:
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+
+# ArgoCD Application Set Controller
+applicationSet:
+  enabled: true
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "200m"
+      memory: "256Mi"
+
+# Redis (for caching)
+redis:
+  enabled: true
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "64Mi"
+    limits:
+      cpu: "100m"
+      memory: "128Mi"
+
+# Dex (for SSO - optional)
+dex:
+  enabled: false
+
+# Notifications (optional)
+notifications:
+  enabled: false
+
+# Configs
+configs:
+  # RBAC configuration
+  rbac:
+    # Default policy (will be overridden by our RBAC config)
+    policy.default: role:readonly
+    # Allow all API actions for admin
+    policy.csv: |
+      p, role:org-admin, applications, *, */*, allow
+      p, role:org-admin, clusters, get, *, allow
+      p, role:org-admin, clusters, create, *, allow
+      p, role:org-admin, clusters, update, *, allow
+      p, role:org-admin, clusters, delete, *, allow
+      p, role:org-admin, repositories, get, *, allow
+      p, role:org-admin, repositories, create, *, allow
+      p, role:org-admin, repositories, update, *, allow
+      p, role:org-admin, repositories, delete, *, allow
+      g, argocd-admins, role:org-admin
+
+# Install CRDs
+crds:
+  install: true
+

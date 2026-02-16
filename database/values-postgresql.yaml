@@ -1,0 +1,82 @@
+# PostgreSQL Helm Chart Values
+# Using Bitnami PostgreSQL chart: https://github.com/bitnami/charts/tree/main/bitnami/postgresql
+#
+# To deploy:
+# helm repo add bitnami https://charts.bitnami.com/bitnami
+# helm repo update
+# helm install postgresql bitnami/postgresql -f values-postgresql.yaml -n database --create-namespace
+
+# Global configuration
+global:
+  storageClass: ""  # Use default storage class, or specify your storage class
+
+# PostgreSQL image configuration
+# Using default image from chart - no override needed
+# The chart will use the correct image tag for this chart version
+
+# PostgreSQL authentication
+auth:
+  enablePostgresUser: true
+  postgresPassword: "postgres"  # Change in production! Use external secret management
+  username: "appuser"
+  password: "apppassword"  # Change in production! Use external secret management
+  database: "appdb"
+  replicationUsername: "replicator"
+  replicationPassword: "replicatorpassword"  # Change in production!
+
+# PostgreSQL configuration
+primary:
+  persistence:
+    enabled: true
+    storageClass: ""  # Use default storage class
+    size: 8Gi  # Persistent volume size
+    accessModes:
+      - ReadWriteOnce
+  resources:
+    requests:
+      cpu: "250m"
+      memory: "256Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Service configuration
+service:
+  type: ClusterIP
+  ports:
+    postgresql: 5432
+
+# Metrics (optional, for monitoring)
+metrics:
+  enabled: false
+
+# Network policies (optional)
+networkPolicy:
+  enabled: false
+
+# Security context
+containerSecurityContext:
+  enabled: true
+  runAsUser: 1001
+  runAsNonRoot: true
+  fsGroup: 1001
+
+podSecurityContext:
+  enabled: true
+  fsGroup: 1001
+
+# Init containers (optional)
+volumePermissions:
+  enabled: true
+
+# Backup configuration (optional)
+backup:
+  enabled: false
+
+# Read replicas (optional)
+readReplicas:
+  replicaCount: 0
+

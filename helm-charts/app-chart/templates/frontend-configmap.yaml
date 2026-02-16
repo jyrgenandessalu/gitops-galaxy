@@ -1,0 +1,16 @@
+{{- if .Values.frontend.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.frontend.name }}-config
+  labels:
+    app: {{ .Values.frontend.name }}
+    tier: frontend
+    chart: {{ include "app-chart.chart" . }}
+    release: {{ .Release.Name }}
+data:
+  ROLE: {{ .Values.frontend.config.ROLE | quote }}
+  BACKEND_URL: {{ .Values.frontend.config.BACKEND_URL | quote }}
+{{- end }}
+
+
